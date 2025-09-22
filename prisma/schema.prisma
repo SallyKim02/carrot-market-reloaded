@@ -1,0 +1,35 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int        @id @default(autoincrement()) //사용자 생성할때 자동적으로 순번 부여해준다
+  username   String     @unique //사용자 이름 정의할 수 있게
+  email      String?    @unique //이메일 문자열(필수는 아님) 근데 만약 부여된다면 @unique는 고윳값
+  password   String? //깃허브로 가입하는 경우 필요없음
+  phone      String?    @unique
+  github_id  String?    @unique
+  avatar     String?    @default("http://img")
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt //사용자 속성 수정된 기록
+  //prisma에게 우리 db 수정하라는 명령하려면 .env파일을 .gitignore 파일안에 넣어줘야한다
+  SMSToken   SMSToken[]
+}
+
+model SMSToken {
+  id         Int      @id @default(autoincrement())
+  token      String   @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  //relations는 prisma스키마의 두 모델 간의 연결.../onDeletd.. 만약 user's account 삭제하면 다른 정보들도 함께 삭제되도록! 
+  userId     Int
+}
+
+// user--->phone#--->SMS(token)
+//token ---> SMSToken <-> User --> log the user in
